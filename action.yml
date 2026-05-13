@@ -1,0 +1,65 @@
+name: 'Issue to Blog'
+author: 'frechd'
+description: 'Auto-generate a static blog from GitHub Issues. Zero config, zero hosting cost.'
+branding:
+  icon: 'book'
+  color: 'blue'
+inputs:
+  token:
+    description: 'GitHub token (default: GITHUB_TOKEN)'
+    required: false
+    default: ${{ github.token }}
+  labels:
+    description: 'Comma-separated issue labels to include (default: all)'
+    required: false
+    default: ''
+  theme:
+    description: 'Theme name (default, minimal, dark)'
+    required: false
+    default: 'default'
+  output_dir:
+    description: 'Directory to write HTML (default: _site)'
+    required: false
+    default: '_site'
+  site_title:
+    description: 'Blog title (default: REPO_NAME Blog)'
+    required: false
+    default: ''
+  site_description:
+    description: 'Meta description for SEO'
+    required: false
+    default: ''
+outputs:
+  pages_url:
+    description: 'URL of the generated site'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    - shell: bash
+      run: |
+        pip install requests pyyaml jinja2
+    - shell: bash
+      run: |
+        python ${{ github.action_path }}/src/generate.py
+      env:
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_THEME: ${{ inputs.theme }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output_dir }}
+        INPUT_SITE_TITLE: ${{ inputs.site_title }}
+        INPUT_SITE_DESCRIPTION: ${{ inputs.site_description }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: ${{ inputs.output_dir }}
+    - uses: actions/deploy-pages@v4
+      id: deploy
+      with:
+        token: ${{ github.token }}
+    - shell: bash
+      run: |
+        echo "pages_url=${{ steps.deploy.outputs.page_url }}" >> "$GITHUB_OUTPUT"
